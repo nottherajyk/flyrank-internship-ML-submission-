@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding the Pages Worth Fixing</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+<header class="hero">
+  <p class="eyebrow">FLYRANK SEARCH INTELLIGENCE CAPSTONE</p>
+  <h1>Finding the Pages Worth Fixing</h1>
+  <p class="dek">A leakage-aware content opportunity ranking system for deciding which search pages deserve review first.</p>
+  <div class="meta"><span>Lane: Refresh / Content Opportunity Scoring</span><span>Status: reproducible pilot</span></div>
+</header>
+
+<section>
+<h2>Abstract</h2>
+<p><b>Question.</b> Can search-performance signals be combined into a useful ranking of content pages that deserve review? <b>Method.</b> We construct a feature set from performance, scale, content age, engagement and search-position signals, exclude product flags that leak the decline state, and compare a transparent decline heuristic with a Random Forest under a client-holdout design. <b>Result.</b> FlyRank's published 30k starter benchmark reports Precision@50 of 0.26 for its rule baseline and 0.74 for Random Forest; these figures are treated here as reference results until this repository's pipeline is executed independently. <b>Decision.</b> The resulting system is designed to rank pages rather than claim causal effects, producing an opportunity score, reason codes and a recommended review action. <b>Scope.</b> The final warehouse version should replace the starter's contemporaneous decline label with a strictly forward-looking outcome window before being presented as a predictive capstone.</p>
+</section>
+
+<section>
+<h2>1. Introduction / Problem statement</h2>
+<p>Content teams cannot refresh every page at once. The practical decision is therefore a prioritization problem: given many anonymized pages, which should be investigated first?</p>
+<div class="callout"><b>Decision supported:</b> allocate limited editorial/SEO review capacity toward pages with the strongest evidence of meaningful opportunity.</div>
+</section>
+
+<section>
+<h2>2. Data</h2>
+<p>The development release is FlyRank's anonymized 30,000-row starter dataset spanning 32 pseudonymized clients and 53 columns. The intended capstone source is the FlyRank warehouse release <b>v20260703</b>, containing about 81.8M rows across daily content performance and query-level data.</p>
+<p>No client names, domains, URLs, private queries, credentials or raw exports are used in public outputs.</p>
+<table>
+<tr><th>Dataset</th><th>Grain</th><th>Use</th></tr>
+<tr><td>Starter</td><td>anonymized content-performance row</td><td>pilot / benchmark</td></tr>
+<tr><td>Warehouse</td><td>daily content performance + query windows</td><td>final capstone</td></tr>
+</table>
+</section>
+
+<section>
+<h2>3. Methodology</h2>
+<h3>Features</h3>
+<p>Performance scale, recent-vs-previous-window changes, CTR, average position, engagement, content age, update recency, content type, intent and other safe content attributes.</p>
+<h3>Leakage controls</h3>
+<p>The model excludes <code>trend_direction</code>, <code>trend_pct</code>, <code>health_score</code> and FlyRank product recommendation flags. These fields can encode the target and therefore cannot be treated as independent predictors.</p>
+<h3>Validation</h3>
+<p>The starter pilot holds out clients rather than randomly splitting rows. For the final warehouse study, features must be calculated only from data at or before an observation cutoff and labels from a subsequent outcome window. This prevents future information from crossing the prediction boundary.</p>
+</section>
+
+<section>
+<h2>4. Results</h2>
+<p class="note">The figures below are FlyRank's published starter-dataset reference results. They are not presented as an independently reproduced run from this page.</p>
+<div class="cards">
+<div><strong>0.26</strong><span>Rule Precision@50</span></div>
+<div><strong>0.74</strong><span>Random Forest Precision@50</span></div>
+<div><strong>~3×</strong><span>Reference lift at K=50</span></div>
+</div>
+<p>The published benchmark indicates a substantial improvement from a transparent rule to a Random Forest on the 30k starter slice. Environment-sensitive third-decimal differences should not be overinterpreted; the stable conclusion is the large lift reported by FlyRank.</p>
+</section>
+
+<section>
+<h2>5. Ranked recommendations</h2>
+<p>The production artifact ranks pages by model score and attaches reason codes. A typical recommendation is intentionally operational rather than causal:</p>
+<table>
+<tr><th>Priority</th><th>Evidence pattern</th><th>Action</th></tr>
+<tr><td>High</td><td>Recent decline + meaningful visibility + material traffic</td><td>Refresh</td></tr>
+<tr><td>High</td><td>Strong visibility + weak click capture</td><td>CTR/content review</td></tr>
+<tr><td>Medium</td><td>Stale update interval + declining performance</td><td>Investigate</td></tr>
+<tr><td>Low</td><td>Stable performance and limited scale</td><td>Monitor</td></tr>
+</table>
+<p>Row-level recommendation outputs should remain private or within the permitted research environment. Public publication should use aggregate examples only.</p>
+</section>
+
+<section>
+<h2>6. Limitations & honest framing</h2>
+<ul>
+<li>This is an observational ranking system, not a causal model.</li>
+<li>It does not prove how Google's ranking system works.</li>
+<li>A contemporaneous decline label in the starter dataset is not equivalent to a future-window prediction target.</li>
+<li>The starter benchmark is a pilot; final claims should be based on the warehouse release after independently running the leakage-safe pipeline.</li>
+<li>Small changes in library versions can change the exact top-K boundary.</li>
+</ul>
+</section>
+
+<section>
+<h2>7. Reproducibility</h2>
+<p>The repository contains the feature-engineering, modeling, validation and capstone notebooks plus executable Python code. The full warehouse is not committed to Git; access remains governed by FlyRank's data-use terms.</p>
+<p><a href="../README.md">Repository documentation</a> · <a href="https://huggingface.co/datasets/FlyRank/internship-starter">FlyRank starter dataset</a> · <a href="https://huggingface.co/datasets/FlyRank/internship-warehouse">FlyRank warehouse</a></p>
+</section>
+
+<section>
+<h2>Acknowledgments & data credit</h2>
+<p>Built on the <a href="https://flyrank.ai">FlyRank ML Internship dataset</a>. Data is used for anonymized research and education under the applicable FlyRank data-use terms.</p>
+</section>
+
+<footer>
+<p>Refresh / Content Opportunity Scoring · FlyRank Search Intelligence</p>
+</footer>
+</main>
+</body>
+</html>
